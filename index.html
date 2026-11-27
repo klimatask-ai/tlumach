@@ -3,6 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="canonical" href="https://tlumach.net/">
+<script>
+  // основний адрес — tlumach.net: зі старих адрес (github.io, pages.dev, www) переходимо туди
+  (function () {
+    var h = location.hostname;
+    if (/\.github\.io$|\.pages\.dev$|^www\./.test(h))
+      location.replace("https://tlumach.net/" + location.search + location.hash);
+  })();
+</script>
 <title>Tlumach — переклад субтитрів в іграх і не тільки</title>
 <meta name="description" content="Програма для Windows: читає англійські субтитри з екрана гри й показує переклад українською поверх гри або в OBS. Запишись на бета-тест.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34'%3E%3Crect x='1' y='1' width='32' height='32' rx='9' fill='%23FFD23C'/%3E%3Cpath d='M9 22h16M9 16h11' stroke='%230E1116' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
