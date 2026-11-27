@@ -161,6 +161,9 @@ details[open] > summary .chev { transform: rotate(180deg); }
 .obs-row.on { background: #3B4A7A; color: #fff; }
 
 /* бета-тест */
+.beta-note { display: flex; flex-direction: column; gap: 6px; background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 12px; padding: 14px 16px; }
+.beta-note strong { font-size: 15px; }
+.beta-note span { color: var(--muted); font-size: 14px; line-height: 1.6; }
 .beta { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 32px; align-items: start; }
 .beta-info { display: flex; flex-direction: column; gap: 18px; }
 .beta-info p { margin: 0; color: var(--muted); font-size: 17px; line-height: 1.6; }
@@ -388,6 +391,10 @@ footer a { color: var(--muted); }
           <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg><span>Твої ігри й побажання потрапляють у перші словники та правила перекладу</span></li>
         </ul>
         <p style="font-size:15px; color:var(--faint)">Потрібні Windows 10 або 11 і гра з англійськими субтитрами.</p>
+        <div class="beta-note">
+          <strong>Що варто знати про бету</strong>
+          <span>Бета-версія працює <b>10 днів</b> з першого запуску. Вона надсилає анонімні технічні дані про роботу програми — версію, Windows, відеокарту, швидкість перекладу, помилки та збої — без імені, пошти й назв вікон. Приклади субтитрів і перекладу — лише якщо ти сам погодишся в програмі.</span>
+        </div>
       </div>
 
       <form class="form" id="betaForm" novalidate>
@@ -420,6 +427,7 @@ footer a { color: var(--muted); }
     <details class="qa"><summary><strong>Потрібен інтернет?</strong><span class="chev" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg></span></summary><p>Ні. Безкоштовний переклад і озвучка працюють на твоєму комп'ютері. Інтернет потрібен лише для DeepL і голосів ElevenLabs, а також щоб один раз завантажити голос озвучки.</p></details>
     <details class="qa"><summary><strong>Які ігри підтримуються?</strong><span class="chev" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg></span></summary><p>Будь-які з англійськими субтитрами. Для окремих ігор є готові словники імен і термінів.</p></details>
     <details class="qa"><summary><strong>Чи побачать глядачі мій переклад?</strong><span class="chev" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg></span></summary><p>Так, якщо ввімкнути вивід в OBS — субтитри стануть окремим джерелом у сцені. Переклад усього екрана глядачі не бачать.</p></details>
+    <details class="qa"><summary><strong>Що збирає бета-версія і скільки вона працює?</strong><span class="chev" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg></span></summary><p>Бета працює 10 днів з першого запуску. Вона надсилає анонімні технічні дані: версію, Windows, відеокарту, вибраний перекладач і озвучку, швидкість, помилки та збої. Приклади субтитрів — лише за твоєю згодою; вимкнути можна в «Налаштування» → «Про програму».</p></details>
     <details class="qa"><summary><strong>Як я отримаю програму після запису?</strong><span class="chev" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg></span></summary><p>Ми напишемо на твій e-mail або в Telegram і надішлемо посилання на встановлення.</p></details>
   </section>
 
