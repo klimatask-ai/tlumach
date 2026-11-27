@@ -129,6 +129,8 @@ details[open] > summary .chev { transform: rotate(180deg); }
 .fold .chev { width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--border); align-items: center; justify-content: center; background: var(--bg); }
 .fold[open] > summary { border-bottom: 1px solid var(--border); border-radius: 18px 18px 0 0; }
 .fold .stream { padding: 26px; }
+.more { margin-top: 20px; }
+.more-grid { padding: 22px 26px 26px; }
 
 /* для стримерів */
 .stream { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 36px; align-items: start; }
@@ -311,10 +313,23 @@ footer a { color: var(--muted); }
       <article class="card"><span class="n">1</span><h3>Будь-яка гра з субтитрами</h3><p>Читає текст із вікна гри або виділеної зони. Нічого не встановлює в гру й не чіпає її файли.</p></article>
       <article class="card"><span class="n">2</span><h3>DeepL або без інтернету</h3><p>Безкоштовний офлайн-переклад на твоєму комп'ютері. З Pro — DeepL зі своїм ключем.</p></article>
       <article class="card"><span class="n">3</span><h3>Персонажі говорять по-людськи</h3><p>Імена українською, свій колір для кожного, правильний рід і звертання: «ти готова», «Атрею».</p></article>
-      <article class="card"><span class="n">4</span><h3>Озвучка перекладу</h3><p>Живий український голос без інтернету — чоловічий і жіночий за статтю персонажа.</p></article>
-      <article class="card"><span class="n">5</span><h3>Для стримерів</h3><p>Субтитри прямо в OBS. Режим стрімера ховає лайку зірочками.</p></article>
-      <article class="card"><span class="n">6</span><h3>Переклад усього екрана</h3><p>Одна клавіша — і над кожним рядком меню, листа чи квесту з'являється переклад. Бачиш лише ти.</p></article>
     </div>
+    <details class="fold more" id="more">
+      <summary>
+        <span class="fold-head"><span class="fold-title">Ще можливості</span><span class="fold-sub">Озвучка, переклад усього екрана, кольори персонажів, свій словник і не тільки</span></span>
+        <span class="chev" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg></span>
+      </summary>
+      <div class="grid more-grid">
+        <article class="card"><span class="n">4</span><h3>Озвучка перекладу</h3><p>Живий український голос без інтернету — чоловічий і жіночий за статтю персонажа. Застарілі репліки пропускаються, щоб не відставати від гри.</p></article>
+        <article class="card"><span class="n">5</span><h3>Переклад усього екрана</h3><p>Одна клавіша — і над кожним рядком меню, листа чи квесту з'являється переклад. Бачиш лише ти, у трансляцію він не потрапляє.</p></article>
+        <article class="card"><span class="n">6</span><h3>Кольори персонажів</h3><p>Кожен, хто говорить, отримує свій колір, а ім'я — українською. Можна вимкнути й зробити всі субтитри одного кольору.</p></article>
+        <article class="card"><span class="n">7</span><h3>Свій словник</h3><p>Задай, як перекладати фрази й слова: «Карлик» → «Гном». Діє для будь-якої гри й перекладача.</p></article>
+        <article class="card"><span class="n">8</span><h3>Гарячі клавіші</h3><p>Пауза, сховати субтитри, повторити репліку голосом — працюють прямо в грі.</p></article>
+        <article class="card"><span class="n">9</span><h3>Точний офлайн-переклад</h3><p>За бажанням — модель Dragoman на відеокарті: якісніший переклад без інтернету.</p></article>
+        <article class="card"><span class="n">10</span><h3>Шаблони вигляду</h3><p>«Кіно», «Контраст / стрім», «Мінімал» та інші — і власні шрифт, колір, обведення, плашка.</p></article>
+        <article class="card"><span class="n">11</span><h3>Оновлення самі</h3><p>Нові версії приходять у програму з описом змін — в один клік, без перевстановлення.</p></article>
+      </div>
+    </details>
   </section>
 
   <section id="how" class="wrap block">
@@ -421,7 +436,7 @@ footer a { color: var(--muted); }
 
 <footer>
   <div class="wrap">
-    <span>© Перекладач субтитрів</span>
+    <span>© Перекладач субтитрів · створено стрімером <a href="https://www.twitch.tv/klimatask" target="_blank" rel="noopener">klimatask</a></span>
     <span>Контакт використовується лише для бета-тесту.</span>
   </div>
 </footer>
