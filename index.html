@@ -1,0 +1,544 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Перекладач субтитрів — грай англійською, читай українською</title>
+<meta name="description" content="Програма для Windows: читає англійські субтитри з екрана гри й показує переклад українською поверх гри або в OBS. Запишись на бета-тест.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34'%3E%3Crect x='1' y='1' width='32' height='32' rx='9' fill='%23FFD23C'/%3E%3Cpath d='M9 22h16M9 16h11' stroke='%230E1116' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script>
+  // тема до отрисовки, чтобы не мигало: сохранённый выбор, иначе ночь
+  // ?theme=day|night в адресе важнее сохранённого выбора (для ссылок і перевірки)
+  try {
+    var q = new URLSearchParams(location.search).get('theme');
+    var t = (q === 'day' || q === 'night') ? q : localStorage.getItem('theme');
+    if (t === 'day' || t === 'night') document.documentElement.dataset.theme = t;
+  } catch (e) {}
+</script>
+<style>
+:root, :root[data-theme="night"] {
+  --bg: #0E1116; --surface: #161B22; --border: #262D37; --text: #E8EAED; --muted: #B8C0CA; --faint: #8C96A3;
+  --accent: #FFD23C; --on-accent: #0E1116; --accent-text: #FFD23C; --soft: #1C1A12; --soft-border: #3A3220; --ghost: #2E3540;
+  --input: #0E1116; --ok: #3DD68C; --err: #F07070;
+  color-scheme: dark;
+}
+:root[data-theme="day"] {
+  --bg: #FFFFFF; --surface: #F9FAFB; --border: #E5E7EB; --text: #111827; --muted: #4B5563; --faint: #6B7280;
+  --accent: #2563EB; --on-accent: #FFFFFF; --accent-text: #1D4ED8; --soft: #EEF2FF; --soft-border: #C7D2FE; --ghost: #D1D5DB;
+  --input: #FFFFFF; --ok: #15803D; --err: #B91C1C;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 1.5; }
+a { color: inherit; }
+h1, h2, h3 { margin: 0; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-left: 32px; padding-right: 32px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; font-weight: 600; border-radius: 12px; cursor: pointer; font-family: inherit; font-size: 17px; padding: 15px 24px; border: 1px solid transparent; }
+.btn-primary { background: var(--accent); color: var(--on-accent); }
+.btn-ghost { color: var(--text); border-color: var(--ghost); background: transparent; }
+.btn:focus-visible, input:focus-visible, textarea:focus-visible, .seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* шапка */
+header .wrap { padding-top: 22px; padding-bottom: 22px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; }
+.brand { display: flex; align-items: center; gap: 12px; text-decoration: none; }
+.brand span { font-family: Rubik, sans-serif; font-weight: 700; font-size: 19px; }
+nav { display: flex; flex-wrap: wrap; gap: 22px; align-items: center; font-size: 15px; }
+nav a.link { color: var(--muted); text-decoration: none; }
+nav a.link:hover { color: var(--text); }
+.theme-btn { display: flex; align-items: center; gap: 8px; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 999px; padding: 9px 14px; font-size: 14px; font-family: inherit; cursor: pointer; }
+nav .btn { font-size: 15px; padding: 11px 18px; border-radius: 10px; }
+.ic-sun, .ic-moon { display: none; }
+:root:not([data-theme="day"]) .ic-sun { display: block; }
+:root[data-theme="day"] .ic-moon { display: block; }
+
+/* герой */
+.hero { padding-top: 72px; padding-bottom: 56px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); gap: 48px; align-items: center; }
+.hero-text { display: flex; flex-direction: column; gap: 24px; }
+.pill { align-self: flex-start; font-size: 13px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-text); border: 1px solid var(--soft-border); background: var(--soft); padding: 7px 12px; border-radius: 999px; }
+h1 { font-family: Rubik, sans-serif; font-weight: 800; font-size: clamp(38px, 6vw, 60px); line-height: 1.04; letter-spacing: -0.02em; }
+h1 em { font-style: normal; color: var(--accent-text); }
+.lead { margin: 0; font-size: 19px; line-height: 1.6; color: var(--muted); max-width: 520px; }
+.row { display: flex; flex-wrap: wrap; gap: 12px; }
+.note { margin: 0; font-size: 14px; color: var(--faint); }
+.shot { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 14px; }
+/* демонстрація трьох кроків */
+.demo { position: relative; height: 330px; border-radius: 12px; overflow: hidden; background: #1B2347; }
+.demo .art { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.demo .picker { position: absolute; left: 6%; top: 10%; width: min(52%, 250px); background: rgba(14,17,22,0.94); border: 1px solid #2E3540; border-radius: 12px; padding: 10px; box-shadow: 0 12px 30px rgba(0,0,0,0.45);
+  opacity: 0; transform: translateY(8px) scale(0.98); transition: opacity .35s, transform .35s; }
+.demo .pk-title { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; color: #9AA4B2; padding: 2px 6px 8px; }
+.demo .pk-dot { width: 8px; height: 8px; border-radius: 50%; background: #FFD23C; }
+.demo .pk-item { font-size: 13px; color: #E8EAED; padding: 7px 8px; border-radius: 8px; border: 1px solid transparent; transition: background .25s, border-color .25s; }
+.demo .zone { position: absolute; left: 7%; right: 7%; bottom: 7%; height: 26%; border: 2px dashed #FFD23C; border-radius: 10px; background: rgba(255,210,60,0.08);
+  opacity: 0; clip-path: inset(0 100% 0 0); transition: clip-path 1.6s cubic-bezier(.4,0,.2,1), opacity .3s; }
+.demo .zone-tag { position: absolute; left: 10px; top: 8px; background: #FFD23C; color: #0E1116; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px; }
+.demo .subs2 { position: absolute; left: 4%; right: 4%; bottom: 9%; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.demo .en2 { font-size: 13px; color: #F2E8DC; text-shadow: 0 1px 3px rgba(0,0,0,0.8); opacity: 0; transition: opacity .4s; }
+.demo .uk2 { background: rgba(18,22,30,0.92); border: 1.5px solid #FFD23C; border-radius: 8px; padding: 8px 14px; font-weight: 600; font-size: 16px; color: #E8EAED;
+  opacity: 0; transform: translateY(6px); transition: opacity .45s, transform .45s; }
+.demo .uk2 b { color: #F59FD0; font-weight: 600; }
+.demo .cursor { position: absolute; left: var(--cx, 82%); top: var(--cy, 78%); filter: drop-shadow(0 2px 3px rgba(0,0,0,0.5)); opacity: 0;
+  transition: left .9s cubic-bezier(.4,0,.2,1), top .9s cubic-bezier(.4,0,.2,1), opacity .3s, transform .15s; }
+/* стани */
+.demo[data-step="1"] .picker { opacity: 1; transform: none; }
+.demo[data-step="1"] .cursor, .demo[data-step="2"] .cursor { opacity: 1; }
+.demo[data-phase="click"] .pk-target { background: rgba(255,210,60,0.16); border-color: #FFD23C; }
+.demo[data-phase="click"] .cursor { transform: scale(0.85); }
+.demo[data-step="2"] .zone { opacity: 1; }
+.demo[data-step="2"][data-phase="draw"] .zone { clip-path: inset(0 0 0 0); }
+.demo[data-step="3"] .zone { opacity: 0; clip-path: inset(0 0 0 0); }
+.demo[data-step="3"] .en2 { opacity: 1; }
+.demo[data-step="3"][data-phase="uk"] .uk2 { opacity: 1; transform: none; }
+.demo-steps { list-style: none; margin: 12px 4px 2px; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.demo-steps li { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--faint); padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border); transition: color .3s, border-color .3s, background .3s; }
+.demo-steps li span { width: 22px; height: 22px; flex: none; border-radius: 7px; display: flex; align-items: center; justify-content: center; font-family: Rubik, sans-serif; font-weight: 700; font-size: 12px; background: var(--soft); color: var(--accent-text); }
+.demo-steps li.on { color: var(--text); border-color: var(--accent); background: var(--soft); }
+@media (max-width: 640px) { .demo { height: 250px; } .demo .uk2 { font-size: 14px; } .demo .en2 { font-size: 11px; } .demo-steps li { font-size: 12px; padding: 7px; } }
+.shot-cap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 12px 6px 2px; font-size: 13px; color: var(--faint); }
+
+/* секции */
+section.block { padding-top: 56px; padding-bottom: 56px; }
+h2 { font-family: Rubik, sans-serif; font-weight: 700; font-size: clamp(30px, 4.5vw, 40px); margin-bottom: 32px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 20px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 26px; display: flex; flex-direction: column; gap: 10px; }
+.card .n { width: 36px; height: 36px; border-radius: 10px; background: var(--soft); color: var(--accent-text); display: flex; align-items: center; justify-content: center; font-family: Rubik, sans-serif; font-weight: 700; }
+.card h3 { font-size: 20px; font-weight: 600; }
+.card p { margin: 0; color: var(--muted); line-height: 1.55; }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 20px; }
+.steps li { border-top: 2px solid var(--accent); padding-top: 18px; display: flex; flex-direction: column; gap: 8px; }
+.steps .num { font-family: Rubik, sans-serif; font-weight: 800; font-size: 34px; color: var(--accent-text); }
+.steps strong { font-size: 19px; }
+.steps span:last-child { color: var(--muted); line-height: 1.55; }
+
+/* розгортання */
+details > summary { list-style: none; cursor: pointer; }
+details > summary::-webkit-details-marker { display: none; }
+.chev { flex: none; display: inline-flex; color: var(--muted); transition: transform .25s; }
+details[open] > summary .chev { transform: rotate(180deg); }
+.fold { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; }
+.fold > summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 22px 26px; border-radius: 18px; }
+.fold > summary:hover { background: var(--soft); }
+.fold > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.fold-head { display: flex; flex-direction: column; gap: 4px; }
+.fold-title { font-family: Rubik, sans-serif; font-weight: 700; font-size: clamp(24px, 3.4vw, 30px); }
+.fold-sub { color: var(--muted); font-size: 15px; }
+.fold .chev { width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--border); align-items: center; justify-content: center; background: var(--bg); }
+.fold[open] > summary { border-bottom: 1px solid var(--border); border-radius: 18px 18px 0 0; }
+.fold .stream { padding: 26px; }
+
+/* для стримерів */
+.stream { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 36px; align-items: start; }
+.stream-info { display: flex; flex-direction: column; gap: 22px; }
+.stream-lead { margin: 0; color: var(--muted); font-size: 17px; line-height: 1.6; }
+.ssteps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.ssteps li { display: flex; gap: 14px; align-items: flex-start; }
+.ssteps .num { flex: none; width: 32px; height: 32px; border-radius: 9px; background: var(--soft); border: 1px solid var(--soft-border); color: var(--accent-text); display: flex; align-items: center; justify-content: center; font-family: Rubik, sans-serif; font-weight: 700; }
+.ssteps div { display: flex; flex-direction: column; gap: 3px; }
+.ssteps strong { font-size: 17px; }
+.ssteps div span { color: var(--muted); line-height: 1.55; font-size: 15px; }
+.perks b { font-weight: 600; }
+.obs { background: #1E1E24; border: 1px solid var(--border); border-radius: 16px; padding: 12px; box-shadow: 0 18px 40px rgba(0,0,0,0.25); }
+.obs-frame { position: relative; aspect-ratio: 16 / 9; border-radius: 8px; overflow: hidden;
+  background: radial-gradient(circle at 70% 62%, #FFC46B 0 9%, rgba(255,159,90,0) 26%), linear-gradient(180deg, #1B2347 0%, #6B3F6E 55%, #E0835A 85%, #F2B36B 100%); }
+.obs-frame::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 38%; background: linear-gradient(180deg, #2B1E3A, #171225); clip-path: polygon(0 30%, 12% 12%, 26% 26%, 40% 6%, 55% 24%, 70% 10%, 85% 26%, 100% 14%, 100% 100%, 0 100%); }
+.live { position: absolute; left: 10px; top: 10px; z-index: 1; display: inline-flex; align-items: center; gap: 6px; background: #E5484D; color: #fff; font-size: 11px; font-weight: 700; letter-spacing: .06em; padding: 4px 8px; border-radius: 5px; }
+.live i { width: 7px; height: 7px; border-radius: 50%; background: #fff; animation: blink 1.4s infinite; }
+@keyframes blink { 50% { opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { .live i { animation: none; } }
+.viewers { position: absolute; right: 10px; top: 10px; z-index: 1; background: rgba(0,0,0,0.55); color: #fff; font-size: 11px; padding: 4px 8px; border-radius: 5px; }
+.obs-sub { position: absolute; left: 50%; bottom: 9%; transform: translateX(-50%); z-index: 1; width: max-content; max-width: 92%; background: rgba(11,11,18,0.78); color: #FFE45C; font-weight: 700; font-size: 15px; padding: 7px 14px; border-radius: 6px; text-align: center; text-shadow: 0 1px 2px #000; }
+.obs-sub b { color: #FFE45C; }
+.obs-panel { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; margin-top: 10px; }
+.obs-col { background: #2A2A33; border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 4px; }
+.obs-h { font-size: 11px; color: #9AA4B2; padding: 0 4px 4px; text-transform: uppercase; letter-spacing: .05em; }
+.obs-row { font-size: 12.5px; color: #D8DCE3; padding: 5px 6px; border-radius: 5px; }
+.obs-row.on { background: #3B4A7A; color: #fff; }
+
+/* бета-тест */
+.beta { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 32px; align-items: start; }
+.beta-info { display: flex; flex-direction: column; gap: 18px; }
+.beta-info p { margin: 0; color: var(--muted); font-size: 17px; line-height: 1.6; }
+.perks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.perks li { display: flex; gap: 12px; align-items: flex-start; color: var(--text); }
+.perks svg { flex: none; margin-top: 3px; color: var(--accent-text); }
+.form { background: var(--soft); border: 2px solid var(--accent); border-radius: 18px; padding: 28px; display: flex; flex-direction: column; gap: 18px; }
+.form h3 { font-size: 22px; font-family: Rubik, sans-serif; font-weight: 700; }
+.seg { display: inline-flex; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 4px; gap: 4px; align-self: flex-start; }
+.seg button { border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 15px; font-weight: 600; padding: 9px 16px; border-radius: 9px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+label.field { display: flex; flex-direction: column; gap: 7px; font-size: 14px; font-weight: 600; }
+label.field small { font-weight: 400; color: var(--faint); }
+input[type="text"], input[type="email"], textarea { width: 100%; background: var(--input); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 13px 14px; font: inherit; font-size: 16px; }
+textarea { min-height: 76px; resize: vertical; }
+.consent { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; color: var(--muted); line-height: 1.5; }
+.consent input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--accent); flex: none; }
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.form .btn { width: 100%; }
+.form .btn[disabled] { opacity: 0.6; cursor: default; }
+.status { margin: 0; font-size: 15px; min-height: 1.5em; }
+.status.ok { color: var(--ok); } .status.err { color: var(--err); }
+.alt { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: 14px; color: var(--muted); }
+.alt a { color: var(--accent-text); font-weight: 600; text-decoration: none; }
+[hidden] { display: none !important; }
+.status:empty { display: none; }
+
+/* питання */
+.faq { max-width: 820px; padding-top: 40px; padding-bottom: 24px; }
+.faq h2 { font-size: clamp(28px, 4vw, 34px); margin-bottom: 20px; }
+.qa { border-top: 1px solid var(--border); }
+.qa:last-of-type { border-bottom: 1px solid var(--border); }
+.qa > summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 4px; }
+.qa > summary:hover strong { color: var(--accent-text); }
+.qa > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+.qa strong { font-size: 17px; }
+.qa p { margin: 0 4px 18px; color: var(--muted); line-height: 1.6; }
+
+/* призыв */
+.cta-wrap { padding-top: 56px; padding-bottom: 80px; }
+.cta { background: var(--accent); color: var(--on-accent); border-radius: 22px; padding: 48px; display: flex; flex-wrap: wrap; gap: 24px; align-items: center; justify-content: space-between; }
+.cta h2 { margin: 0; font-weight: 800; font-size: clamp(28px, 4vw, 38px); }
+.cta p { margin: 8px 0 0; font-size: 17px; line-height: 1.55; max-width: 620px; }
+.cta .btn { background: var(--on-accent); color: var(--accent-text); }
+:root[data-theme="day"] .cta .btn { color: #1D4ED8; }
+
+footer { border-top: 1px solid var(--border); }
+footer .wrap { padding-top: 28px; padding-bottom: 28px; display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; font-size: 14px; color: var(--faint); }
+footer a { color: var(--muted); }
+
+@media (max-width: 640px) {
+  .wrap { padding-left: 16px; padding-right: 16px; }
+  nav { gap: 14px; }
+  nav a.link { display: none; }
+  .hero { padding-top: 40px; gap: 32px; }
+  .cta { padding: 28px; }
+  .form { padding: 20px; }
+ 
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="Перекладач субтитрів — на початок">
+      <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect x="1" y="1" width="32" height="32" rx="9" fill="var(--accent)"></rect><path d="M9 22h16M9 16h11" stroke="var(--on-accent)" stroke-width="3" stroke-linecap="round"></path></svg>
+      <span>Перекладач субтитрів</span>
+    </a>
+    <nav>
+      <a class="link" href="#features">Можливості</a>
+      <a class="link" href="#how">Як це працює</a>
+      <a class="link" href="#streamers">Для стримерів</a>
+      <a class="link" href="#beta">Бета-тест</a>
+      <button type="button" class="theme-btn" id="themeBtn">
+        <svg class="ic-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>
+        <svg class="ic-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"></path></svg>
+        <span id="themeText">Денна тема</span>
+      </button>
+      <a class="btn btn-primary" href="#beta">Записатися на бету</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <section class="wrap hero">
+    <div class="hero-text">
+      <span class="pill">Для Windows · українською · бета</span>
+      <h1>Грай англійською — <em>читай українською</em></h1>
+      <p class="lead">Програма читає субтитри просто з екрана гри й показує переклад поверх неї. Імена персонажів, правильний рід, озвучка — без налаштувань у самій грі.</p>
+      <div class="row">
+        <a class="btn btn-primary" href="#beta">Записатися на бета-тест</a>
+        <a class="btn btn-ghost" href="#how">Як це працює</a>
+      </div>
+      <p class="note">Зараз іде закритий бета-тест. Запишись — і ми надішлемо програму.</p>
+    </div>
+    <div class="shot">
+      <div class="demo" id="demo" data-step="3" data-phase="uk" role="img" aria-label="Як це працює: вибери вікно гри, виділи зону субтитрів, і під англійським субтитром з'являється український переклад">
+        <svg class="art" viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#1B2347"/><stop offset="0.55" stop-color="#6B3F6E"/><stop offset="0.85" stop-color="#E0835A"/><stop offset="1" stop-color="#F2B36B"/>
+            </linearGradient>
+            <radialGradient id="sun" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#FFE7A8"/><stop offset="0.6" stop-color="#FFC46B" stop-opacity="0.9"/><stop offset="1" stop-color="#FF9F5A" stop-opacity="0"/></radialGradient>
+            <linearGradient id="fog" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F0A86A" stop-opacity="0"/><stop offset="1" stop-color="#F0A86A" stop-opacity="0.35"/></linearGradient>
+          </defs>
+          <rect width="640" height="360" fill="url(#sky)"/>
+          <circle cx="420" cy="205" r="90" fill="url(#sun)"/>
+          <g fill="#FFFFFF" opacity="0.7"><circle cx="80" cy="40" r="1.2"/><circle cx="150" cy="70" r="1"/><circle cx="230" cy="30" r="1.4"/><circle cx="520" cy="50" r="1"/><circle cx="590" cy="90" r="1.3"/><circle cx="330" cy="60" r="0.9"/></g>
+          <path d="M0 230 L70 175 L120 205 L190 140 L260 200 L330 160 L400 210 L470 150 L540 195 L600 165 L640 185 L640 360 L0 360Z" fill="#4A2F55" opacity="0.85"/>
+          <rect y="180" width="640" height="80" fill="url(#fog)"/>
+          <path d="M0 265 L60 235 L130 255 L200 215 L280 250 L350 225 L430 260 L520 225 L590 250 L640 235 L640 360 L0 360Z" fill="#2B1E3A"/>
+          <g fill="#171225">
+            <path d="M0 300 L640 290 L640 360 L0 360Z"/>
+            <path d="M30 300 l14 -46 l14 46Z M52 300 l10 -32 l10 32Z M560 292 l16 -54 l16 54Z M590 292 l11 -36 l11 36Z M610 292 l9 -28 l9 28Z"/>
+            <path d="M60 300 Q90 248 150 236 Q205 228 236 252 Q256 270 262 296 Z"/>
+            <g transform="translate(150 150)">
+              <circle cx="24" cy="10" r="9"/>
+              <path d="M14 18 Q24 15 34 18 L40 58 Q54 70 70 66 Q56 78 38 74 L36 92 L30 92 L27 70 L22 92 L16 92 L15 66 Q9 50 14 18 Z"/>
+              <path d="M34 22 L60 6 L62 9 L37 27 Z"/>
+              <path d="M58 2 Q72 14 60 34" fill="none" stroke="#171225" stroke-width="2.4"/>
+            </g>
+          </g>
+        </svg>
+
+        <div class="picker" aria-hidden="true">
+          <div class="pk-title"><span class="pk-dot"></span>Вікно гри</div>
+          <div class="pk-item">Браузер</div>
+          <div class="pk-item">Музика</div>
+          <div class="pk-item pk-target" id="pkTarget">Northwind: Ranger</div>
+        </div>
+        <div class="zone" aria-hidden="true"><span class="zone-tag">Зона субтитрів</span></div>
+        <div class="subs2" aria-hidden="true">
+          <div class="en2">Ranger: Stay close. The storm is coming over the ridge.</div>
+          <div class="uk2"><b>Рейнджерка:</b> Тримайся поруч. Через хребет іде буря.</div>
+        </div>
+        <svg class="cursor" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2l15 9-7 1.6 4 7.4-3 1.6-4-7.4L4 18Z" fill="#FFFFFF" stroke="#0E1116" stroke-width="1.4" stroke-linejoin="round"/></svg>
+      </div>
+      <ol class="demo-steps" aria-hidden="true">
+        <li data-s="1"><span>1</span>Вибери гру</li>
+        <li data-s="2"><span>2</span>Виділи зону</li>
+        <li data-s="3"><span>3</span>Грай</li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="features" class="wrap block">
+    <h2>Що вміє</h2>
+    <div class="grid">
+      <article class="card"><span class="n">1</span><h3>Будь-яка гра з субтитрами</h3><p>Читає текст із вікна гри або виділеної зони. Нічого не встановлює в гру й не чіпає її файли.</p></article>
+      <article class="card"><span class="n">2</span><h3>DeepL або без інтернету</h3><p>Безкоштовний офлайн-переклад на твоєму комп'ютері. З Pro — DeepL зі своїм ключем.</p></article>
+      <article class="card"><span class="n">3</span><h3>Персонажі говорять по-людськи</h3><p>Імена українською, свій колір для кожного, правильний рід і звертання: «ти готова», «Атрею».</p></article>
+      <article class="card"><span class="n">4</span><h3>Озвучка перекладу</h3><p>Живий український голос без інтернету — чоловічий і жіночий за статтю персонажа.</p></article>
+      <article class="card"><span class="n">5</span><h3>Для стримерів</h3><p>Субтитри прямо в OBS. Режим стрімера ховає лайку зірочками.</p></article>
+      <article class="card"><span class="n">6</span><h3>Переклад усього екрана</h3><p>Одна клавіша — і над кожним рядком меню, листа чи квесту з'являється переклад. Бачиш лише ти.</p></article>
+    </div>
+  </section>
+
+  <section id="how" class="wrap block">
+    <h2>Три кроки</h2>
+    <ol class="steps">
+      <li><span class="num">1</span><strong>Вибери гру</strong><span>Майстер сам знайде вікно гри й місце, де з'являються субтитри.</span></li>
+      <li><span class="num">2</span><strong>Вибери, де показувати</strong><span>Поверх гри, у OBS або обидва. Шрифт, колір і розмір — як тобі зручно.</span></li>
+      <li><span class="num">3</span><strong>Грай</strong><span>Переклад з'являється сам. Пауза, сховати чи повторити голосом — гарячими клавішами.</span></li>
+    </ol>
+  </section>
+
+  <section class="wrap block">
+    <details class="fold" id="streamers">
+      <summary>
+        <span class="fold-head"><span class="fold-title">Для стримерів</span><span class="fold-sub">Субтитри українською прямо в OBS — налаштування за 4 кроки, режим стрімера</span></span>
+        <span class="chev" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg></span>
+      </summary>
+    <div class="stream">
+      <div class="stream-info">
+        <p class="stream-lead">Переклад іде прямо в трансляцію: програма сама пише текст у джерело OBS. Глядачі бачать українські субтитри, а гру ти не чіпаєш.</p>
+        <ol class="ssteps">
+          <li><span class="num">1</span><div><strong>Увімкни WebSocket в OBS</strong><span>OBS → «Інструменти» → «Налаштування сервера WebSocket» → галочка «Увімкнути сервер» (порт 4455) → «Застосувати».</span></div></li>
+          <li><span class="num">2</span><div><strong>Підключи програму</strong><span>У програмі: «OBS / стрім» → кнопка «Взяти з OBS» сама підставить пароль. Він зберігається лише на твоєму ПК.</span></div></li>
+          <li><span class="num">3</span><div><strong>Перевір</strong><span>Натисни «Перевірити» — у трансляції на 4 секунди з'явиться пробний рядок.</span></div></li>
+          <li><span class="num">4</span><div><strong>Постав субтитри, де зручно</strong><span>Джерело «Субтитри UA» створиться в поточній сцені саме, внизу по центру. Перетягни мишкою в OBS або обери шаблон «Контраст / стрім».</span></div></li>
+        </ol>
+        <ul class="perks">
+          <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg><span><b>Режим стрімера</b> — лайка в субтитрах ховається зірочками («бл*дь», «f**k»): зміст зрозумілий, фільтри платформи спокійні. Можна вмикати лише для OBS.</span></li>
+          <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg><span>Кілька джерел — для різних сцен; вигляд задає програма або налаштовуєш сам в OBS.</span></li>
+          <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg><span>Переклад усього екрана (меню, листи, квести) бачиш лише ти — у трансляцію він не потрапляє.</span></li>
+        </ul>
+      </div>
+      <div class="obs" aria-hidden="true">
+        <div class="obs-frame">
+          <span class="live"><i></i>LIVE</span>
+          <span class="viewers">👁 1 204</span>
+          <div class="obs-sub"><b>Рейнджерка:</b> Тримайся поруч. Через хребет іде буря.</div>
+        </div>
+        <div class="obs-panel">
+          <div class="obs-col"><div class="obs-h">Сцени</div><div class="obs-row on">Гра</div><div class="obs-row">Перерва</div></div>
+          <div class="obs-col"><div class="obs-h">Джерела</div><div class="obs-row on">T&nbsp;&nbsp;Субтитри UA</div><div class="obs-row">▣&nbsp;&nbsp;Захоплення гри</div><div class="obs-row">●&nbsp;&nbsp;Камера</div></div>
+        </div>
+      </div>
+    </div>
+    </details>
+  </section>
+
+  <section id="beta" class="wrap block">
+    <h2>Бета-тест</h2>
+    <div class="beta">
+      <div class="beta-info">
+        <p>Програма вже працює, і ми шукаємо гравців, які спробують її у своїх іграх і розкажуть, що покращити.</p>
+        <ul class="perks">
+          <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg><span>Ранній доступ до програми раніше за всіх</span></li>
+          <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg><span>Оновлення приходять самі — просто в програмі</span></li>
+          <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg><span>Твої ігри й побажання потрапляють у перші словники та правила перекладу</span></li>
+        </ul>
+        <p style="font-size:15px; color:var(--faint)">Потрібні Windows 10 або 11 і гра з англійськими субтитрами.</p>
+      </div>
+
+      <form class="form" id="betaForm" novalidate>
+        <h3>Записатися</h3>
+        <div class="seg" role="group" aria-label="Як з тобою зв'язатися">
+          <button type="button" data-kind="email" aria-pressed="true">E-mail</button>
+          <button type="button" data-kind="telegram" aria-pressed="false">Telegram</button>
+        </div>
+        <label class="field" id="contactLabel">
+          <span id="contactTitle">Твій e-mail</span>
+          <input id="contact" name="fi-sender-email" type="email" autocomplete="email" placeholder="name@gmail.com" required>
+        </label>
+        <label class="field">
+          <span>У які ігри граєш? <small>(необов'язково)</small></span>
+          <textarea name="fi-text-games" placeholder="Наприклад: God of War, The Last of Us, GTA"></textarea>
+        </label>
+        <input type="hidden" name="fi-text-contact_type" id="contactType" value="email">
+        <div class="hp" aria-hidden="true"><label>Не заповнюй це поле <input type="text" name="_gotcha" tabindex="-1" autocomplete="off"></label></div>
+        <label class="consent"><input type="checkbox" id="consent" name="fi-checkbox-consent" value="yes" required><span>Погоджуюсь, що мій контакт використають лише для бета-тесту. Його можна видалити на перший запит.</span></label>
+        <button class="btn btn-primary" type="submit" id="sendBtn">Записатися на бета-тест</button>
+        <p class="status" id="status" role="status" aria-live="polite"></p>
+        <div class="alt" id="tgAlt" hidden><span>Або просто напиши нам:</span><a id="tgLink" href="#" target="_blank" rel="noopener">Telegram</a></div>
+      </form>
+    </div>
+  </section>
+
+  <section class="wrap faq">
+    <h2>Питання</h2>
+    <details class="qa"><summary><strong>Чи можуть за це забанити в онлайн-грі?</strong><span class="chev" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg></span></summary><p>Програма лише дивиться на екран, як запис відео. Вона не змінює файли гри й не втручається в неї.</p></details>
+    <details class="qa"><summary><strong>Потрібен інтернет?</strong><span class="chev" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg></span></summary><p>Ні. Безкоштовний переклад і озвучка працюють на твоєму комп'ютері. Інтернет потрібен лише для DeepL.</p></details>
+    <details class="qa"><summary><strong>Які ігри підтримуються?</strong><span class="chev" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg></span></summary><p>Будь-які з англійськими субтитрами. Для окремих ігор є готові словники імен і термінів.</p></details>
+    <details class="qa"><summary><strong>Чи побачать глядачі мій переклад?</strong><span class="chev" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg></span></summary><p>Так, якщо ввімкнути вивід в OBS — субтитри стануть окремим джерелом у сцені. Переклад усього екрана глядачі не бачать.</p></details>
+    <details class="qa"><summary><strong>Як я отримаю програму після запису?</strong><span class="chev" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg></span></summary><p>Ми напишемо на твій e-mail або в Telegram і надішлемо посилання на встановлення.</p></details>
+  </section>
+
+  <section class="wrap cta-wrap">
+    <div class="cta">
+      <div>
+        <h2>Спробуй у своїй грі першим</h2>
+        <p>Windows 10 і 11. Запишись на бета-тест — і ми надішлемо програму.</p>
+      </div>
+      <a class="btn" href="#beta">Записатися на бета-тест</a>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© Перекладач субтитрів</span>
+    <span>Контакт використовується лише для бета-тесту.</span>
+  </div>
+</footer>
+
+<script>
+// ===== Налаштування: адреса форми Getform і Telegram для кнопки «напиши нам» =====
+const FORM_ENDPOINT = 'https://forminit.com/f/ep7yrscpre5';   // форма «Beta-test Perekladach» у Forminit (колишній Getform)
+const TELEGRAM_URL = '';       // напр. 'https://t.me/your_nick' — порожньо = кнопку не показуємо
+
+// ----- тема -----
+const root = document.documentElement;
+const themeText = document.getElementById('themeText');
+function isDay() { return root.dataset.theme === 'day'; }
+function paintTheme() { themeText.textContent = isDay() ? 'Нічна тема' : 'Денна тема'; document.getElementById('themeBtn').setAttribute('aria-label', isDay() ? 'Увімкнути нічну тему' : 'Увімкнути денну тему'); }
+document.getElementById('themeBtn').addEventListener('click', () => {
+  root.dataset.theme = isDay() ? 'night' : 'day';
+  try { localStorage.setItem('theme', root.dataset.theme); } catch (e) {}
+  paintTheme();
+});
+paintTheme();
+
+// ----- демонстрація «три кроки» -----
+(function () {
+  const demo = document.getElementById('demo');
+  const steps = document.querySelectorAll('.demo-steps li');
+  const target = document.getElementById('pkTarget');
+  function set(step, phase) {
+    demo.dataset.step = step; demo.dataset.phase = phase;
+    steps.forEach(li => li.classList.toggle('on', li.dataset.s === String(step)));
+  }
+  function aimCursor() {   // курсор — на пункт «Northwind: Ranger»
+    const d = demo.getBoundingClientRect(), t = target.getBoundingClientRect();
+    demo.style.setProperty('--cx', (t.left - d.left + t.width * 0.55) + 'px');
+    demo.style.setProperty('--cy', (t.top - d.top + t.height * 0.45) + 'px');
+  }
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { set(3, 'uk'); return; }   // без анімації — готовий кадр
+  const timeline = [
+    [0,     () => { demo.style.removeProperty('--cx'); demo.style.removeProperty('--cy'); set(1, 'show'); }],
+    [700,   () => aimCursor()],
+    [1800,  () => set(1, 'click')],
+    [2700,  () => { demo.style.setProperty('--cx', '78%'); demo.style.setProperty('--cy', '62%'); set(2, 'start'); }],
+    [3000,  () => set(2, 'draw')],
+    [5000,  () => set(3, 'en')],
+    [5900,  () => set(3, 'uk')],
+  ];
+  const LOOP = 11000;
+  let timers = [];
+  function run() { timers.forEach(clearTimeout); timers = timeline.map(([t, f]) => setTimeout(f, t)); timers.push(setTimeout(run, LOOP)); }
+  // запускаємо, лише коли демо видно (не витрачаємо батарею на прихованій вкладці/внизу сторінки)
+  let started = false;
+  new IntersectionObserver(es => es.forEach(e => {
+    if (e.isIntersecting && !started) { started = true; run(); }
+    else if (!e.isIntersecting && started) { started = false; timers.forEach(clearTimeout); set(3, 'uk'); }
+  }), { threshold: 0.3 }).observe(demo);
+})();
+
+// ----- посилання на згорнутий блок розгортають його -----
+function openFromHash() {
+  const el = location.hash && document.querySelector(location.hash);
+  if (el && el.tagName === 'DETAILS') { el.open = true; requestAnimationFrame(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' })); }
+}
+document.querySelectorAll('a[href^="#"]').forEach(a => a.addEventListener('click', () => setTimeout(openFromHash, 0)));
+window.addEventListener('hashchange', openFromHash);
+openFromHash();
+
+// ----- форма бета-тесту -----
+const form = document.getElementById('betaForm');
+const contact = document.getElementById('contact');
+const contactTitle = document.getElementById('contactTitle');
+const contactType = document.getElementById('contactType');
+const statusEl = document.getElementById('status');
+const sendBtn = document.getElementById('sendBtn');
+let kind = 'email';
+
+if (TELEGRAM_URL) { document.getElementById('tgLink').href = TELEGRAM_URL; document.getElementById('tgAlt').hidden = false; }
+
+form.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
+  kind = b.dataset.kind;
+  form.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+  contactType.value = kind;
+  contact.name = kind === 'email' ? 'fi-sender-email' : 'fi-text-telegram';
+  if (kind === 'email') { contactTitle.textContent = 'Твій e-mail'; contact.type = 'email'; contact.autocomplete = 'email'; contact.placeholder = 'name@gmail.com'; }
+  else { contactTitle.textContent = 'Твій Telegram'; contact.type = 'text'; contact.autocomplete = 'off'; contact.placeholder = '@nickname'; }
+  contact.value = ''; setStatus('', ''); contact.focus();
+}));
+
+function setStatus(text, cls) { statusEl.textContent = text; statusEl.className = 'status' + (cls ? ' ' + cls : ''); }
+
+function validContact(v) {
+  if (kind === 'email') return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
+  // @nick, nick або t.me/nick: 5–32 символи, латиниця/цифри/_
+  const nick = v.replace(/^https?:\/\/t\.me\//i, '').replace(/^t\.me\//i, '').replace(/^@/, '');
+  return /^[A-Za-z][A-Za-z0-9_]{4,31}$/.test(nick);
+}
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const v = contact.value.trim();
+  if (!validContact(v)) { setStatus(kind === 'email' ? 'Перевір e-mail — схоже, в ньому помилка.' : 'Вкажи нік у Telegram, наприклад @nickname (від 5 символів).', 'err'); contact.focus(); return; }
+  if (kind === 'telegram') contact.value = '@' + v.replace(/^https?:\/\/t\.me\//i, '').replace(/^t\.me\//i, '').replace(/^@/, '');
+  if (!document.getElementById('consent').checked) { setStatus('Постав галочку згоди — без неї ми не можемо зберегти контакт.', 'err'); return; }
+  if (!FORM_ENDPOINT) { setStatus('Форма ще не підключена. Спробуй трохи згодом.', 'err'); return; }
+  sendBtn.disabled = true; setStatus('Надсилаю…', '');
+  try {
+    const res = await fetch(FORM_ENDPOINT, { method: 'POST', body: new FormData(form), headers: { 'Accept': 'application/json' } });
+    let data = null; try { data = await res.json(); } catch (e) {}
+    const ok = res.ok && (typeof data?.submission?.hashId === 'string' || typeof data?.hashId === 'string' || data?.success === true);
+    if (!ok) {
+      if (data?.error === 'TOO_MANY_REQUESTS' || res.status === 429) { setStatus('Забагато спроб поспіль. Зачекай хвилину й спробуй ще раз.', 'err'); return; }
+      throw new Error('HTTP ' + res.status);
+    }
+    form.reset(); contactType.value = kind;
+    setStatus('Готово! Ти в списку бета-тестерів — напишемо, щойно буде збірка.', 'ok');
+  } catch (err) {
+    setStatus('Не вдалося надіслати. Перевір інтернет і спробуй ще раз.', 'err');
+  } finally { sendBtn.disabled = false; }
+});
+</script>
+</body>
+</html>
